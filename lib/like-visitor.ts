@@ -3,8 +3,8 @@ import type { NextRequest, NextResponse } from 'next/server';
 const COOKIE_NAME = 'post_like_visitor';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export function getLikeVisitor(request: NextRequest) {
-  const value = request.cookies.get(COOKIE_NAME)?.value;
+export function getLikeVisitor(cookies: Pick<NextRequest['cookies'], 'get'>) {
+  const value = cookies.get(COOKIE_NAME)?.value;
   return value && UUID.test(value) ? value : undefined;
 }
 
