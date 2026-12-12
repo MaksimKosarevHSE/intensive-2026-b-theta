@@ -17,6 +17,11 @@ async function init(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     ALTER TABLE posts ADD COLUMN IF NOT EXISTS likes INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE IF NOT EXISTS post_likes (
+      post_id TEXT NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+      visitor_id UUID NOT NULL,
+      PRIMARY KEY (post_id, visitor_id)
+    );
     CREATE TABLE IF NOT EXISTS messages (
       id         TEXT PRIMARY KEY,
       author     TEXT NOT NULL,
