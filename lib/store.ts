@@ -43,6 +43,15 @@ export async function deletePost(id: string): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
+export async function hasPostLike(id: string, visitorId: string): Promise<boolean> {
+  await ensureDb();
+  const { rows } = await pool.query<{ liked: boolean }>(
+    'SELECT EXISTS (SELECT 1 FROM post_likes WHERE post_id = $1 AND visitor_id = $2) AS liked',
+    [id, visitorId]
+  );
+  return rows[0].liked;
+}
+
 export async function likePost(id: string, visitorId: string): Promise<number | undefined> {
   await ensureDb();
   const client = await pool.connect();

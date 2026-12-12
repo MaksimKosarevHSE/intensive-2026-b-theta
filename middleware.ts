@@ -3,7 +3,7 @@ import { getLikeVisitor, setLikeVisitor } from './lib/like-visitor';
 
 export function middleware(request: NextRequest) {
   const response = NextResponse.next();
-  if (!getLikeVisitor(request)) setLikeVisitor(request, response, crypto.randomUUID());
+  if (!getLikeVisitor(request.cookies)) setLikeVisitor(request, response, crypto.randomUUID());
   return response;
 }
 
