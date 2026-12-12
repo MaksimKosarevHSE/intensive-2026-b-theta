@@ -43,6 +43,38 @@ export async function deletePost(id: string): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
+export async function likePost(id: string, visitorId: string): Promise<number | undefined> {
+  await ensureDb();
+  const client = await pool.connect();
+  let discardClient = false;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query<{ likes: number }>(
+      'SELECT likes FROM posts WHERE id = $1 FOR NO KEY UPDATE', [id]
+    );
+    let likes = rows[0]?.likes;
+    if (likes !== undefined) {
+      const { rowCount } = await client.query(
+        'INSERT INTO post_likes (post_id, visitor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [id, visitorId]
+      );
+      if (rowCount === 1) {
+        const updated = await client.query<{ likes: number }>(
+          'UPDATE posts SET likes = likes + 1 WHERE id = $1 RETURNING likes', [id]
+        );
+        likes = updated.rows[0].likes;
+      }
+    }
+    await client.query('COMMIT');
+    return likes;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => { discardClient = true; });
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
+}
+
 export async function listMessages(limit = 50): Promise<Message[]> {
   await ensureDb();
   const { rows } = await pool.query(

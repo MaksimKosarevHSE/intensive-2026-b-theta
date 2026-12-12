@@ -144,6 +144,30 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/posts/{id}/like:
+    post:
+      tags: [posts]
+      summary: Поставить лайк
+      description: Повторный запрос с той же cookie post_like_visitor возвращает счётчик без прибавления.
+      operationId: likePost
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Текущее число лайков
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [likes]
+                properties:
+                  likes: { type: integer, minimum: 0 }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   parameters:
     PostId:
