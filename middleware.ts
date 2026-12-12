@@ -7,4 +7,4 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: '/posts/:id' };
+export const config = { matcher: '/posts/:id([^/]+)' };
