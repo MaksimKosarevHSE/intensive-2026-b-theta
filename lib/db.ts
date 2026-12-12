@@ -16,6 +16,7 @@ async function init(): Promise<void> {
       author     TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS likes INTEGER NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS messages (
       id         TEXT PRIMARY KEY,
       author     TEXT NOT NULL,

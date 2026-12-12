@@ -4,6 +4,7 @@ export interface Post {
   body: string;
   author: string;
   created_at: string;
+  likes: number;
 }
 
 export interface Message {

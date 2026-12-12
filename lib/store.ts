@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ensureDb, pool } from './db';
 import type { Message, Post } from './types';
 
-const POST_COLUMNS = 'id, title, body, author, created_at';
+const POST_COLUMNS = 'id, title, body, author, created_at, likes';
 const MESSAGE_COLUMNS = 'id, author, text, created_at';
 
 export async function listPosts(): Promise<Post[]> {
