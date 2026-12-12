@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ensureDb, pool } from './db';
 import type { Message, Post } from './types';
 
-const POST_COLUMNS = 'id, title, body, author, created_at';
+const POST_COLUMNS = 'id, title, body, author, created_at, likes';
 const MESSAGE_COLUMNS = 'id, author, text, created_at';
 
 export async function listPosts(): Promise<Post[]> {
@@ -41,6 +41,47 @@ export async function deletePost(id: string): Promise<boolean> {
   await ensureDb();
   const { rowCount } = await pool.query('DELETE FROM posts WHERE id = $1', [id]);
   return (rowCount ?? 0) > 0;
+}
+
+export async function hasPostLike(id: string, visitorId: string): Promise<boolean> {
+  await ensureDb();
+  const { rows } = await pool.query<{ liked: boolean }>(
+    'SELECT EXISTS (SELECT 1 FROM post_likes WHERE post_id = $1 AND visitor_id = $2) AS liked',
+    [id, visitorId]
+  );
+  return rows[0].liked;
+}
+
+export async function likePost(id: string, visitorId: string): Promise<number | undefined> {
+  await ensureDb();
+  const client = await pool.connect();
+  let discardClient = false;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query<{ likes: number }>(
+      'SELECT likes FROM posts WHERE id = $1 FOR NO KEY UPDATE', [id]
+    );
+    let likes = rows[0]?.likes;
+    if (likes !== undefined) {
+      const { rowCount } = await client.query(
+        'INSERT INTO post_likes (post_id, visitor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [id, visitorId]
+      );
+      if (rowCount === 1) {
+        const updated = await client.query<{ likes: number }>(
+          'UPDATE posts SET likes = likes + 1 WHERE id = $1 RETURNING likes', [id]
+        );
+        likes = updated.rows[0].likes;
+      }
+    }
+    await client.query('COMMIT');
+    return likes;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => { discardClient = true; });
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
 }
 
 export async function listMessages(limit = 50): Promise<Message[]> {

@@ -68,6 +68,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.like-button[aria-pressed='true'] {
+  background: #dbeafe;
+  color: #1e3a8a;
+  cursor: default;
+}
+
 .posts {
   list-style: none;
   padding: 0;
