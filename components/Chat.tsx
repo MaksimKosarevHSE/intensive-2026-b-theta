@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { mergeMessages } from '@/lib/chat-history';
 import type { Message } from '@/lib/types';
 
 export function Chat() {
@@ -9,21 +10,49 @@ export function Chat() {
   const [author, setAuthor] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const source = new EventSource('/api/chat/stream');
+    let historyRequest: AbortController | undefined;
+
+    async function loadHistory() {
+      historyRequest?.abort();
+      const request = new AbortController();
+      historyRequest = request;
+      try {
+        const response = await fetch('/api/chat', { cache: 'no-store', signal: request.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const history = (await response.json()) as Message[];
+        if (!request.signal.aborted) {
+          setMessages((prev) => mergeMessages(prev, history));
+          setHistoryError(false);
+        }
+      } catch {
+        if (!request.signal.aborted) setHistoryError(true);
+      }
+    }
+
     source.onopen = () => setStatus('online');
-    source.onerror = () => setStatus('offline');
+    source.onerror = () => {
+      setStatus('offline');
+      if (!historyRequest) void loadHistory();
+    };
     source.onmessage = (event) => {
       const data = JSON.parse(event.data) as
         | { type: 'ready' }
         | { type: 'message' } & Message;
-      if (data.type === 'message') {
-        setMessages((prev) => [...prev, data as Message]);
+      if (data.type === 'ready') {
+        void loadHistory();
+      } else if (data.type === 'message') {
+        setMessages((prev) => mergeMessages(prev, [data]));
       }
     };
-    return () => source.close();
+    return () => {
+      historyRequest?.abort();
+      source.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -54,6 +83,7 @@ export function Chat() {
         {status === 'online' ? 'онлайн' : status === 'connecting' ? 'подключение…' : 'нет соединения'}
       </p>
       {error && <p className="error">Ошибка: {error}</p>}
+      {historyError && <p className="error" role="alert">Не удалось загрузить историю чата.</p>}
 
       <div className="chat">
         {messages.length === 0 && <p className="muted">Сообщений пока нет.</p>}
