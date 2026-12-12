@@ -6,5 +6,5 @@ node_modules
 data
 *.log
 Dockerfile
-docker-compose.yml
+compose.yml
 README.md

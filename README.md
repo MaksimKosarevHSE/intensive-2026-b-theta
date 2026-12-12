@@ -2,12 +2,27 @@
 
 Блог и чат на App Router, RSC, route handlers, SSE и **PostgreSQL**. Нужно дописать **3 небольшие функции** — 20–40 минут.
 
+## Репозиторий
+
+- **origin:** https://github.com/pet4ru/starter
+- `main` — готовый проект (final)
+- `develop` — этот стартер (задания)
+- ветка команды создаётся от `develop`:
+
+```bash
+git checkout develop
+git checkout -b intensive-2026-a-alpha
+git push -u origin intensive-2026-a-alpha
+```
+
 ## Что готово
+
+> CI на `main` красный **намеренно**: 9 тестов падают, пока не реализованы три функции. Это и есть задания.
 
 - Страницы `/`, `/posts/[id]`, `/chat`; API-роуты; валидация zod; SSE-поток.
 - Слой БД на `pg`: пул, ленивое создание схемы, запросы (`lib/db.ts`, `lib/store.ts`).
 - Тесты: `npm test` (сейчас **красные** — это задачи).
-- CI, Dockerfile, docker-compose (db + web), приёмка и деплой — готовы.
+- CI, Dockerfile, compose (dev — только БД, prod — db + web), приёмка и деплой — готовы.
 
 ## Запуск
 
@@ -18,7 +33,9 @@ npm i
 npm run dev                       # http://localhost:3000
 ```
 
-Всё в контейнерах: `docker compose up -d --build`.
+Локальный стенд: **http://pet4ru-starter.tech:3000/**. `npm test` — красный (9 падений): это задачи.
+
+Всё в контейнерах (прод): `docker compose -f compose.prod.yml up -d --build`.
 
 ## Задачи (20–40 минут)
 

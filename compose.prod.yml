@@ -1,12 +1,12 @@
+# Продакшен: приложение и база в контейнерах.
+# Запуск: docker compose -f compose.prod.yml up -d --build
 services:
   db:
     image: postgres:16-alpine
-    container_name: sprint-next-db
+    container_name: sprint-next-db-prod
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: blog
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,7 +17,7 @@ services:
 
   web:
     build: .
-    container_name: sprint-next
+    container_name: sprint-next-prod
     ports:
       - "3000:3000"
     environment:
