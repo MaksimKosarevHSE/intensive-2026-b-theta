@@ -1,0 +1,260 @@
+openapi: 3.0.3
+
+info:
+  title: Практикум профессиональной разработки — API (Next.js)
+  version: 1.0.0
+  description: |
+    REST API практикума на Next.js App Router (route handlers).
+
+    **Реализация:** Next.js 14, TypeScript, zod, JSON-хранилище (`data/db.json`).
+    **Базовый URL (dev):** `http://localhost:3000`
+
+    ## SSE (вне OpenAPI)
+    Реалтайм-чат: `GET /api/chat/stream`, `Content-Type: text/event-stream`.
+    Кадры:
+    - `data: {"type":"ready"}`
+    - `data: {"type":"message","id": string,"author": string,"text": string,"created_at": string}`
+    - `: ping` каждые 15 секунд
+
+    Отправка сообщения — отдельный `POST /api/chat`. Ограничения: `author` ≤ 50, `text` ≤ 2000.
+  contact:
+    name: Петрович-Тех
+  license:
+    name: Учебный проект
+
+servers:
+  - url: http://localhost:3000
+    description: Локальная разработка (Next.js)
+
+tags:
+  - name: health
+    description: Проверка работоспособности
+  - name: posts
+    description: Посты блога
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      summary: Проверка сервера
+      operationId: getHealth
+      responses:
+        '200':
+          description: Сервер работает
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+  /api/posts:
+    get:
+      tags: [posts]
+      summary: Список постов
+      description: Новые сверху (ORDER BY created_at DESC).
+      operationId: listPosts
+      responses:
+        '200':
+          description: Массив постов (может быть пустым)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+              example:
+                - id: 2
+                  title: Второй пост
+                  body: Текст второго поста
+                  author: Аня
+                  created_at: '2026-12-10T09:15:00.000Z'
+                - id: 1
+                  title: Первый пост
+                  body: Привет, мир
+                  author: Аня
+                  created_at: '2026-12-10T09:00:00.000Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [posts]
+      summary: Создать пост
+      operationId: createPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPost'
+            example:
+              title: Первый пост
+              body: Привет, мир
+              author: Аня
+      responses:
+        '201':
+          description: Пост создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+
+    get:
+      tags: [posts]
+      summary: Получить пост по id
+      operationId: getPost
+      responses:
+        '200':
+          description: Пост найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [posts]
+      summary: Удалить пост
+      operationId: deletePost
+      responses:
+        '204':
+          description: Пост удалён (тела нет)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    PostId:
+      name: id
+      in: path
+      required: true
+      description: Целочисленный идентификатор поста
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        example: 1
+
+  responses:
+    BadRequest:
+      description: Неверный запрос (невалидный id или пустые поля)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: 'title, body and author are required'
+
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: post not found
+
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: internal error
+
+  schemas:
+    Post:
+      type: object
+      required: [id, title, body, author, created_at]
+      properties:
+        id:
+          type: integer
+          format: int32
+          example: 1
+        title:
+          type: string
+          maxLength: 200
+          example: Первый пост
+        body:
+          type: string
+          maxLength: 10000
+          example: Привет, мир
+        author:
+          type: string
+          maxLength: 100
+          example: Аня
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00.000Z'
+
+    NewPost:
+      type: object
+      required: [title, body, author]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Первый пост
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          example: Привет, мир
+        author:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Аня
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: post not found
+
+    Message:
+      type: object
+      description: Сообщение чата (для WebSocket, не REST)
+      required: [author, text]
+      properties:
+        author:
+          type: string
+          maxLength: 50
+          example: Аня
+        text:
+          type: string
+          maxLength: 2000
+          example: Привет!
+        created_at:
+          type: string
+          format: date-time
+        ts:
+          type: integer
+          format: int64
+          description: Время отправки в миллисекундах (unix)
+          example: 1765450000000
