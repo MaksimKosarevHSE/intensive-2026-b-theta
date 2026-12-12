@@ -23,11 +23,12 @@ echo "Приёмка Next.js API: $BASE"
 check "health 200" 200 "$(code "$BASE/api/health")"
 check "empty post 400" 400 "$(code -X POST "$BASE/api/posts" -H 'Content-Type: application/json' -d '{}')"
 
-create=$(curl -s -X POST "$BASE/api/posts" -H 'Content-Type: application/json' \
+creation=$(curl -s -w $'\n%{http_code}' -X POST "$BASE/api/posts" -H 'Content-Type: application/json' \
   -d '{"title":"Smoke","body":"test","author":"QA"}')
+check "create 201" 201 "${creation##*$'\n'}"
+create=${creation%$'\n'*}
 id=$(printf '%s' "$create" | sed -E 's/.*"id":"([^"]+)".*/\1/')
 
-check "create 201" 201 "$(code -X POST "$BASE/api/posts" -H 'Content-Type: application/json' -d '{"title":"S2","body":"b","author":"QA"}')"
 check "list 200" 200 "$(code "$BASE/api/posts")"
 
 if [[ -n "$id" && "$id" != "$create" ]]; then
@@ -40,7 +41,11 @@ fi
 
 check "missing 404" 404 "$(code "$BASE/api/posts/no-such-id")"
 
-if curl -sN --max-time 2 "$BASE/api/chat/stream" | grep -qm1 'data: {"type":"ready"}'; then
+# Поток остаётся открытым, поэтому curl может завершиться по тайм-ауту после кадра ready.
+sse_status=0
+sse=$(curl -fsN --max-time 2 "$BASE/api/chat/stream") || sse_status=$?
+if [[ "$sse_status" == 0 || "$sse_status" == 28 ]] &&
+  grep -Fxq 'data: {"type":"ready"}' <<< "$sse"; then
   echo "  ✓ SSE ready"; pass=$((pass + 1))
 else
   echo "  ✗ SSE ready"; fail=$((fail + 1))
