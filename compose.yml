@@ -1,5 +1,5 @@
-# Только для локальной разработки: база в Docker, приложение — на хосте.
-# Запуск приложения: npm i && npm run dev
+# Только для локальной разработки: БД и Swagger UI в Docker,
+# приложение — на хосте (npm i && npm run dev).
 services:
   db:
     image: postgres:16-alpine
@@ -16,6 +16,16 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  swagger:
+    image: swaggerapi/swagger-ui:latest
+    container_name: sprint-next-swagger
+    ports:
+      - "8080:8080"
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+    volumes:
+      - ./openapi.yaml:/spec/openapi.yaml:ro
 
 volumes:
   pgdata:
